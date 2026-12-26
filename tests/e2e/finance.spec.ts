@@ -240,6 +240,42 @@ const upload = async (page: Page, name: string, content: Buffer) => {
   await page.getByRole("button", { name: "Upload" }).click();
 };
 
+test("lending: paid in full closes a loan and moves it to the history", async ({ page }) => {
+  const email = await login(page);
+  await expect(page).toHaveURL("/dashboard");
+  const api = await apiFor(email);
+  const [rahul, friend] = await Promise.all(["Rahul", "Kiran"].map((name) => api.insert("borrowers", { name })));
+  const loan = await api.loan(rahul, "3000", day(-7), { p_model: "weekly_fixed", p_charge: "100" });
+  const plain = await api.loan(friend, "40000", day(-90), { p_model: "none" });
+  const main = page.getByRole("main");
+  await page.goto("/lending");
+  await expect(main.getByRole("heading", { name: /^History/ })).toHaveCount(0);
+
+  await page.goto(`/lending/loans/${loan}`);
+  await page.getByRole("button", { name: "Paid in full" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("₹3,000 of principal and ₹100 of interest");
+  await dialog.getByRole("button", { name: "Yes, I got ₹3,100" }).click();
+  await expect(owedOn(page)).toHaveText("₹0");
+  await expect(main.getByText(/^Closed on /)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Paid in full" })).toHaveCount(0);
+  await expect(main.getByRole("table")).toContainText("Repayment"); // nothing is erased
+
+  // Something was paid after the page was opened, so the amount on it is out of date.
+  await page.goto(`/lending/loans/${plain}`);
+  await page.getByRole("button", { name: "Paid in full" }).click();
+  await api.repay(plain, "10000", day(0));
+  await dialog.getByRole("button", { name: "Yes, I got ₹40,000" }).click();
+  await expect(dialog.getByText("The amount owed is now ₹30,000.")).toBeVisible();
+
+  await page.goto("/lending");
+  await expect(main.getByRole("heading", { name: "History (1)" })).toBeVisible();
+  await expect(main.getByText("₹3,000 lent, and ₹100 of interest received.")).toBeVisible();
+  await expect(main.locator(`a[href="/lending/loans/${loan}"]`)).toContainText("+₹100 interest");
+  await expect(main.locator(`a[href="/lending/loans/${plain}"]`)).toContainText("₹30,000");
+  await page.screenshot(shot("lending-history"));
+});
+
 test("loan documents are private", async ({ page, browser }) => {
   const { url } = await startWithLoan(page);
   await page.goto(url);

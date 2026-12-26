@@ -5,11 +5,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { describeError, mutate, removeRow, saveRow } from "@/lib/db";
+import { describeError, mutate, read, removeRow, saveRow } from "@/lib/db";
 import { detectType, MAX_DOCUMENT_BYTES } from "@/lib/documents";
 import { date, formValues, id, money, optionalDate, optionalMoney, requiredText, text } from "@/lib/fields";
+import { getFormat } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import type { LoanPreview, RepaymentPreview } from "@/lib/types";
+import type { Loan, LoanPreview, RepaymentPreview } from "@/lib/types";
 import { fieldErrors, type FormState } from "@/lib/validation";
 
 const borrowerFields = z.object({
@@ -153,6 +154,27 @@ export async function submitRepayment(_: RepaymentState, form: FormData): Promis
   if (failure) return { ...failure, values };
   revalidatePath("/", "layout");
   redirect(`/lending/loans/${k.loan_id}`);
+}
+
+const paidKeys = z.object({ request_id: id, loan_id: id, amount: money });
+
+/** Records everything that is owed as received today, which closes the loan. */
+export async function payInFull(_: FormState, form: FormData): Promise<FormState> {
+  await requireUser();
+  const input = paidKeys.safeParse(formValues(form));
+  if (!input.success) return { error: "That loan doesn't exist." };
+  const { request_id, loan_id, amount } = input.data;
+  const [[loan], { money: show, today }] = await Promise.all([read<Loan>("loans_overview", { p_loan_id: loan_id }), getFormat()]);
+  if (!loan) return { error: "That loan doesn't exist." };
+  // Closed already, perhaps by this same request if its answer was lost.
+  if (loan.status !== "closed") {
+    // The page may have been open since before more interest was added.
+    if (loan.outstanding !== amount) return { error: `The amount owed is now ${show(loan.outstanding)}. Reload the page, then try again.` };
+    const failure = await mutate("record_repayment", { p_request_id: request_id, p_loan_id: loan_id, p_amount: amount, p_on: today, p_kind: "payment", p_note: "Paid in full" });
+    if (failure) return failure;
+    revalidatePath("/", "layout");
+  }
+  redirect(`/lending/loans/${loan_id}`);
 }
 
 export async function uploadDocument(_: FormState, form: FormData): Promise<FormState> {

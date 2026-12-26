@@ -3,7 +3,7 @@ import Link from "@/components/ui/link";
 import { deleteBorrower } from "@/app/actions/lending";
 import { ReceiptList } from "@/components/collection-list";
 import { LendingRings } from "@/components/lending-rings";
-import { LoanList } from "@/components/loan-list";
+import { LoanHistory, LoanList } from "@/components/loan-list";
 import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
 import { Beside, Empty, Figures, PageHeader, Panel } from "@/components/ui/page";
@@ -54,7 +54,8 @@ export default async function BorrowerPage({ params }: PageProps<"/lending/borro
       {borrower.notes && <Panel title="Notes"><p className="whitespace-pre-wrap break-words text-sm">{borrower.notes}</p></Panel>}
       {loans.length > 0 ? (
         <>
-          <Panel title="Loans"><LoanList loans={loans} showBorrower={false} /></Panel>
+          {loans.some((l) => l.status !== "closed") && <Panel title="Loans"><LoanList loans={loans.filter((l) => l.status !== "closed")} showBorrower={false} /></Panel>}
+          <LoanHistory loans={loans.filter((l) => l.status === "closed")} showBorrower={false} />
           <Panel title="Repayments received">
             {receipts.length > 0 ? <ReceiptList receipts={receipts} showBorrower={false} /> : <p className="text-sm text-muted">None yet.</p>}
           </Panel>

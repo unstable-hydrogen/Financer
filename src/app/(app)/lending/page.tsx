@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
 import { LendingRings } from "@/components/lending-rings";
-import { LoanList } from "@/components/loan-list";
+import { LoanHistory, LoanList } from "@/components/loan-list";
 import { MonthlyChart } from "@/components/monthly-panel";
 import { Split } from "@/components/split";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ export default async function LendingPage() {
     read<Loan>("loans_overview"),
     read<BorrowerRow>("borrowers_overview"),
   ]);
+  const open = loans.filter((l) => l.status !== "closed");
   return (
     <>
       <PageHeader title="Lending" description="Private to you. Borrowers can't see these records.">
@@ -72,7 +73,7 @@ export default async function LendingPage() {
               </Stack>
             )}
           </Beside>
-          {loans.length > 0 && <Panel title="Loans"><LoanList loans={loans} /></Panel>}
+          {open.length > 0 && <Panel title="Loans"><LoanList loans={open} /></Panel>}
           <Panel title="Borrowers">
             <ul className="-my-2 ">
               {borrowers.map((b) => (
@@ -83,6 +84,7 @@ export default async function LendingPage() {
               ))}
             </ul>
           </Panel>
+          <LoanHistory loans={loans.filter((l) => l.status === "closed")} />
         </>
       )}
     </>

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "@/components/ui/link";
-import { deleteDocument, deleteLoan } from "@/app/actions/lending";
+import { deleteDocument, deleteLoan, payInFull } from "@/app/actions/lending";
 import { CollectionList } from "@/components/collection-list";
 import { DocumentForm } from "@/components/lending-forms";
 import { LoanBadge } from "@/components/loan-list";
@@ -224,13 +224,22 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/len
     <>
       <PageHeader title={`${loan.borrower_name}: ${money(loan.principal)}`} description={charges} back={{ href: `/lending/borrowers/${loan.borrower_id}`, label: loan.borrower_name }}>
         {loan.status !== "closed" && <Button asChild><Link href={`/lending/loans/${loan.id}/repay`}>Record repayment</Link></Button>}
+        {loan.status !== "closed" && (
+          <Confirm
+            action={payInFull} fields={{ loan_id: loan.id, request_id: crypto.randomUUID(), amount: loan.outstanding }}
+            trigger="Paid in full" title={`Did ${loan.borrower_name} pay everything?`} confirm={`Yes, I got ${money(loan.outstanding)}`}
+          >
+            This records {money(loan.outstanding)} as received today: {money(loan.principal_left)} of principal and {money(loan.charges_left)} of interest. The
+            loan closes and moves to your history. If it was paid on another day, use Record repayment instead.
+          </Confirm>
+        )}
         <Button asChild variant="outline"><Link href={`/lending/loans/${loan.id}/edit`}>Edit</Link></Button>
       </PageHeader>
       <Beside>
         <Figures
           narrow label="Owed today"
           value={money(loan.outstanding)}
-          hint={<LoanBadge status={loan.status} />}
+          hint={<><LoanBadge status={loan.status} />{loan.status === "closed" && loan.last_repayment_on && ` on ${date(loan.last_repayment_on)}`}</>}
           items={[
             ["Principal left", money(loan.principal_left)],
             ["Charges left", money(loan.charges_left)],
