@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { apiFor, day, login, seedMoney, seedYear, WEEKLY } from "./helpers";
@@ -25,6 +26,7 @@ test("no address opens another user's record", async ({ page, browser }) => {
     api.first("savings_goals"), api.first("savings_contributions"), api.first("income_records", "source=eq.salary"), api.first("borrowers"),
     api.first("repayments", `loan_id=eq.${weekly}`), api.first("collections"), api.first("reminders"), api.first("loan_documents"),
   ]);
+  const owing = await api.rpc("create_owing", { p_request_id: randomUUID(), p_person: "Kiran", p_amount: "400", p_on: day(-2) });
   const withId: Record<string, string> = {
     "/goals/[id]": `/goals/${goal}`,
     "/goals/[id]/edit": `/goals/${goal}/edit`,
@@ -36,6 +38,8 @@ test("no address opens another user's record", async ({ page, browser }) => {
     "/lending/loans/[id]/repay": `/lending/loans/${weekly}/repay`,
     "/lending/loans/[id]/repayments/[repayment]": `/lending/loans/${weekly}/repayments/${repayment}`,
     "/lending/documents/[id]": `/lending/documents/${document}`,
+    "/owing/[id]": `/owing/${owing}`,
+    "/owing/[id]/edit": `/owing/${owing}/edit`,
     "/collections/[id]": `/collections/${collection}`,
     "/reminders/[id]": `/reminders/${reminder}`,
     "/investments/[id]": `/investments/${investment}`,
@@ -71,7 +75,7 @@ test("no overview or prefilled form mentions another user's records", async ({ p
     `/savings/add?goal=${goal}`, `/savings/withdraw?goal=${goal}`, `/savings/transfer?goal=${goal}`, `/savings/allocate?income=${income}`,
     `/lending/loans/new?borrower=${borrower}`, `/collections/new?loan=${weekly}`, `/reminders/new?loan=${weekly}`,
     "/dashboard", "/savings", "/goals", "/lending", "/lending/repay", "/collections?view=month", "/investments", "/income-expenses",
-    "/reminders", "/notifications", "/analytics", "/analytics?view=lending", "/analytics?view=people", "/plan", "/calendar", "/rewind", "/story", "/pocket", "/analytics?view=investments", "/analytics?view=expenses",
+    "/reminders", "/notifications", "/analytics", "/analytics?view=lending", "/analytics?view=people", "/plan", "/owing", "/owing/new", "/calendar", "/rewind", "/story", "/pocket", "/analytics?view=investments", "/analytics?view=expenses",
   ]) {
     await other.goto(address);
     await expect(other.getByRole("heading", { level: 1 })).toBeVisible();

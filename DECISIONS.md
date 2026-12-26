@@ -38,6 +38,12 @@ How the app behaves where more than one answer would have made sense.
   paid. The available balance still counts only money received.
 - Borrowers no longer have a phone number or address. The database columns are still there, unused.
 
+## Owing
+
+- For people who owe money without interest. It is left out of everything about lending.
+- It counts in the balance, assets, goals, calendar and "When can I lend?", because the money is out.
+- Typing 0 as a loan's interest makes it a loan without charges.
+
 ## Planning
 
 - Money set aside as savings, late payments and loans without a date aren't counted as free to lend.

@@ -160,10 +160,10 @@ export async function positionOn(value: string): Promise<Position | null> {
   const [[p], [l]] = await Promise.all([
     read<ProgressSummary>("progress_summary", { p_goal_id: null, p_today: on.data }), read<LendingSummary>("lending_summary", { p_as_of: on.data }),
   ]);
-  const collected = sumMoney([l.principal_recovered, l.charges_collected]);
+  const owed = sumMoney([p.lent_out, p.charges_due, p.matured]); // lent, and owed without interest
   return {
-    label: spoken(on.data, show), balance: money(p.available), owed: money(l.outstanding), interest: money(l.charges_left), collected: money(collected),
-    loans: String(l.open_loans), sizes: [Number(p.available), Number(l.outstanding)],
+    label: spoken(on.data, show), balance: money(p.available), owed: money(owed), interest: money(l.charges_left), collected: money(sumMoney([p.principal_paid, p.interest_paid])),
+    loans: String(l.open_loans), sizes: [Number(p.available), Number(owed)],
   };
 }
 
@@ -199,11 +199,12 @@ export type Found = { key: string; label: string; detail: string; href: string }
 /** Everything the search box can open by name. */
 export async function searchIndex(): Promise<Found[]> {
   await requireUser();
-  const [{ money }, borrowers, loans, goals] = await Promise.all([
-    getFormat(), read<BorrowerRow>("borrowers_overview"), read<Loan>("loans_overview"), read<Goal>("goals_overview"),
+  const [{ money }, borrowers, loans, owing, goals] = await Promise.all([
+    getFormat(), read<BorrowerRow>("borrowers_overview"), read<Loan>("loans_overview"), read<Loan>("loans_overview", { p_owing: true }), read<Goal>("goals_overview"),
   ]);
   return [
-    ...borrowers.map((b) => ({ key: b.id, label: b.name, detail: `Borrower, owes ${money(b.outstanding)}`, href: `/lending/borrowers/${b.id}` })),
+    ...owing.filter((o) => o.status !== "closed").map((o) => ({ key: o.id, label: o.borrower_name, detail: `Owing, ${money(o.outstanding)}`, href: `/owing/${o.id}` })),
+    ...borrowers.filter((b) => !b.only_owing).map((b) => ({ key: b.id, label: b.name, detail: `Borrower, owes ${money(b.outstanding)}`, href: `/lending/borrowers/${b.id}` })),
     ...loans.filter((l) => l.status !== "closed").flatMap((l) => [
       { key: l.id, label: `${l.borrower_name}: ${money(l.principal)}`, detail: `Loan, ${money(l.outstanding)} owed`, href: `/lending/loans/${l.id}` },
       { key: `${l.id}r`, label: `Repayment from ${l.borrower_name}`, detail: `For the loan of ${money(l.principal)}`, href: `/lending/loans/${l.id}/repay` },

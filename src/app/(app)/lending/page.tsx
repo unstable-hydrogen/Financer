@@ -13,13 +13,14 @@ import type { BorrowerRow, LendingMonth, LendingSummary, Loan } from "@/lib/type
 export const metadata: Metadata = { title: "Lending" };
 
 export default async function LendingPage() {
-  const [{ money }, [s], months, loans, borrowers] = await Promise.all([
+  const [{ money }, [s], months, loans, people] = await Promise.all([
     getFormat(),
     read<LendingSummary>("lending_summary"),
     read<LendingMonth>("lending_by_month", { p_months: 12 }),
     read<Loan>("loans_overview"),
     read<BorrowerRow>("borrowers_overview"),
   ]);
+  const borrowers = people.filter((b) => !b.only_owing);
   const open = loans.filter((l) => l.status !== "closed");
   return (
     <>

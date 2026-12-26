@@ -8,12 +8,12 @@ import { searchIndex, togglePrivacy, type Found } from "@/app/actions/planning";
 import { cn } from "@/lib/utils";
 
 const PAGES: Found[] = [
-  ["Dashboard", "/dashboard"], ["Plan: when can I lend?", "/plan"], ["Savings", "/savings"], ["Goals", "/goals"], ["Lending", "/lending"], ["Collections", "/collections"],
+  ["Dashboard", "/dashboard"], ["Plan: when can I lend?", "/plan"], ["Savings", "/savings"], ["Goals", "/goals"], ["Lending", "/lending"], ["Owing", "/owing"], ["Collections", "/collections"],
   ["Calendar", "/calendar"], ["Investments", "/investments"], ["Reminders", "/reminders"], ["Analytics", "/analytics"], ["People and returns", "/analytics?view=people"],
   ["Time machine", "/rewind"], ["Monthly story", "/story"], ["Pocket view", "/pocket"], ["Notifications", "/notifications"], ["Profile & Settings", "/settings"],
 ].map(([label, href]) => ({ key: href, label, href, detail: "Page" }));
 const TASKS: Found[] = [
-  ["Create loan", "/lending/loans/new", "N"], ["Record repayment", "/lending/repay", "R"], ["Add savings", "/savings/add", ""], ["Allocate income", "/savings/allocate", ""],
+  ["Create loan", "/lending/loans/new", "N"], ["Record repayment", "/lending/repay", "R"], ["Add someone who owes me", "/owing/new", ""], ["Add savings", "/savings/add", ""], ["Allocate income", "/savings/allocate", ""],
   ["Add borrower", "/lending/borrowers/new", ""], ["Create savings goal", "/goals/new", ""], ["Create reminder", "/reminders/new", ""], ["Schedule collection", "/collections/new", ""], ["Add investment", "/investments/new", ""],
 ].map(([label, href, key]) => ({ key: href, label, href, detail: key ? `Action, or press ${key}` : "Action" }));
 

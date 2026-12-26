@@ -156,6 +156,11 @@ Both come from `20261226000004_progress.sql` and `20261226000007_due_date_assets
   that nobody repays early. A loan stops adding interest on its due date, unless that has passed.
 - `tests/db/progress.test.ts` checks this against a separate day-by-day model.
 
+## Owing
+
+Money owed without interest is stored as a loan with `is_owing` set, which can never have charges.
+It uses the same repayment and correction code. Functions about lending leave it out.
+
 ## Planning
 
 `20261226000008_planning.sql` has the calculations. `tests/db/planning.test.ts` checks them.

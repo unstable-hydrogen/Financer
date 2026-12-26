@@ -109,12 +109,12 @@ export async function BalanceOverview(props: Props & { owner: string; spending: 
           </p>
         </ExpandRow>
 
-        <ExpandRow title="Total collected" value={<CountUp id={`${owner}:collected`} value={collected} currency={currency} />} hint="Everything your borrowers have paid back">
+        <ExpandRow title="Total collected" value={<CountUp id={`${owner}:collected`} value={collected} currency={currency} />} hint="Everything people have paid back">
           <Breakdown items={[["Principal", money(s.principal_paid)], ["Interest", plus(s.interest_paid)], ["Total collected", money(collected), true]]} />
           <p className="mt-4 text-muted">This money is already part of your total balance.</p>
         </ExpandRow>
 
-        <ExpandRow title="Total assets" value={<CountUp id={`${owner}:assets`} value={assets} currency={currency} />} hint="Out on loans, with interest until today">
+        <ExpandRow title="Total assets" value={<CountUp id={`${owner}:assets`} value={assets} currency={currency} />} hint="Owed to you, with interest until today">
           <Breakdown items={[["Principal", money(s.lent_out)], ["Interest until today", plus(interest)], ["Total assets", money(assets), true]]} />
           <p className="mt-4 text-muted">What people still owe you today. Repayments move from here to your total balance.</p>
         </ExpandRow>

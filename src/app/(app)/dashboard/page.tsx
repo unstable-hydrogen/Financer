@@ -18,11 +18,11 @@ import { fromToday, monthName } from "@/lib/dates";
 import { read } from "@/lib/db";
 import { getFormat } from "@/lib/format";
 import { INVESTMENT_CATEGORIES } from "@/lib/labels";
-import { subtractMoney } from "@/lib/money";
+import { subtractMoney, sumMoney } from "@/lib/money";
 import { id as idField } from "@/lib/fields";
 import { reminderItems } from "@/lib/reminders";
 import type {
-  CategoryMonth, Collection, Goal, InvestmentGroup, InvestmentSummary, LendingMonth, LendingSummary, ProgressPoint, ProgressSummary, Reminder, SavingsMonth, SavingsSummary,
+  CategoryMonth, Collection, Goal, InvestmentGroup, InvestmentSummary, LendingMonth, LendingSummary, Loan, ProgressPoint, ProgressSummary, Reminder, SavingsMonth, SavingsSummary,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -203,6 +203,26 @@ function Spending({ categories, className }: { categories: CategoryMonth[]; clas
   );
 }
 
+/** People who owe money without interest. Left out while there are none. */
+async function Owing({ owing, most }: { owing: Loan[]; most: number }) {
+  const { money, date } = await getFormat();
+  return (
+    <Card title="Owing" action={<OpenLink href="/owing">View all</OpenLink>}>
+      <p className="mb-5 text-3xl font-medium tracking-tight tabular-nums">{money(sumMoney(owing.map((o) => o.outstanding)))}</p>
+      <ul className="-my-1 text-sm">
+        {owing.slice(0, most).map((o) => (
+          <li key={o.id}>
+            <Link href={`/owing/${o.id}`} className="row flex items-center justify-between gap-4 py-2.5">
+              <span className="min-w-0"><span className="block truncate font-medium">{o.borrower_name}</span><span className="block truncate text-muted">{o.notes || `Since ${date(o.disbursed_on)}`}</span></span>
+              <span className="shrink-0 font-medium tabular-nums">{money(o.outstanding)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 async function Reminders({ reminders, most, className }: { reminders: Reminder[]; most: number; className?: string }) {
   if (reminders.length === 0) {
     return <Start title="Reminders" className={className}>Nothing to remember right now. <TextLink href="/reminders/new">Create a reminder</TextLink>.</Start>;
@@ -244,7 +264,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   // An address with a goal that has since been finished or deleted shows all of them instead.
   const goal = active.length > 1 ? active.find((g) => g.id === idField.safeParse(asked).data) : undefined;
   const [progress] = await read<ProgressSummary>("progress_summary", { p_goal_id: goal?.id ?? null });
-  const [points, [savings], savingsMonths, [lending], lendingMonths, open, reminders, [investments], groups, categories] = await Promise.all([
+  const [points, [savings], savingsMonths, [lending], lendingMonths, open, reminders, [investments], groups, categories, everyOwing] = await Promise.all([
     read<ProgressPoint>("progress_series", { p_goal_id: goal?.id ?? null, p_reach: progress.reach_on }),
     read<SavingsSummary>("savings_summary"),
     read<SavingsMonth>("savings_by_month", { p_months: 12 }),
@@ -255,7 +275,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     read<InvestmentSummary>("investments_summary"),
     read<InvestmentGroup>("investments_by_category"),
     profile.expenses_enabled ? read<CategoryMonth>("month_categories", { p_month: month }) : [],
+    read<Loan>("loans_overview", { p_owing: true }),
   ]);
+  const owing = everyOwing.filter((o) => o.status !== "closed");
   const saves = !isZero(savings.contributions) || !isZero(savings.total_income);
   const lends = !isZero(lending.principal_lent);
   const spends = categories.some((c) => !isZero(c.spent));
@@ -289,8 +311,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       </Scene>
 
       <Scene id="next">
-        <div className="grid grid-cols-1 gap-x-24 gap-y-16 @3xl:grid-cols-2">
+        <div className={cn("grid grid-cols-1 gap-y-16", owing.length > 0 ? "gap-x-16 @3xl:grid-cols-2 @5xl:grid-cols-3" : "gap-x-24 @3xl:grid-cols-2")}>
           <Collections open={open} most={6} className="from-left" />
+          {owing.length > 0 && <Owing owing={owing} most={5} />}
           <Reminders reminders={pending} most={5} className="from-right" />
         </div>
       </Scene>

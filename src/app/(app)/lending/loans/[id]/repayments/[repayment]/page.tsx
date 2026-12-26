@@ -4,14 +4,14 @@ import { RepaymentForm } from "@/components/lending-forms";
 import { FormPage, PageHeader } from "@/components/ui/page";
 import { read } from "@/lib/db";
 import { getFormat } from "@/lib/format";
-import { getLoan } from "@/lib/loans";
+import { getEntry } from "@/lib/loans";
 import type { LedgerLine } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Correct repayment" };
 
 export default async function RepaymentPage({ params }: PageProps<"/lending/loans/[id]/repayments/[repayment]">) {
   const { id, repayment } = await params;
-  const loan = await getLoan(id);
+  const loan = await getEntry(id);
   const line = (await read<LedgerLine>("loan_ledger", { p_loan_id: loan.id })).find((l) => l.repayment_id === repayment);
   if (!line || (line.event !== "payment" && line.event !== "waiver")) notFound();
   const { today, currency, dateFormat, money, date } = await getFormat();
@@ -23,8 +23,8 @@ export default async function RepaymentPage({ params }: PageProps<"/lending/loan
     <FormPage>
       <PageHeader
         title="Correct repayment"
-        description={`${money(line.amount)} on ${date(line.event_date)}: ${money(line.charges_part)} to charges, ${money(line.principal_part)} to principal.`}
-        back={{ href: `/lending/loans/${loan.id}`, label: "Loan" }}
+        description={`${money(line.amount)} on ${date(line.event_date)}${loan.is_owing ? "" : `: ${money(line.charges_part)} to charges, ${money(line.principal_part)} to principal`}.`}
+        back={loan.is_owing ? { href: `/owing/${loan.id}`, label: loan.borrower_name } : { href: `/lending/loans/${loan.id}`, label: "Loan" }}
       />
       <RepaymentForm {...shared} mode="replace" requestId={crypto.randomUUID()} />
       <section className="mt-14">

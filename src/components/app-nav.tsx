@@ -2,7 +2,7 @@
 
 import {
   Bell, CalendarCheck, CalendarDays, ChartColumn, Compass, Eye, EyeOff, HandCoins, Inbox, LayoutDashboard, LogOut, Menu,
-  PiggyBank, Search, Settings, Smartphone, Target, TrendingUp, Wallet, X,
+  PiggyBank, Search, Settings, Smartphone, Target, TrendingUp, Users, Wallet, X,
 } from "lucide-react";
 import Link from "@/components/ui/link";
 import { usePathname } from "next/navigation";
@@ -24,6 +24,7 @@ const ITEMS = [
   { href: "/savings", label: "Savings", icon: PiggyBank },
   { href: "/goals", label: "Goals", icon: Target },
   { href: "/lending", label: "Lending", icon: HandCoins },
+  { href: "/owing", label: "Owing", icon: Users },
   { href: "/collections", label: "Collections", icon: CalendarCheck },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/investments", label: "Investments", icon: TrendingUp },

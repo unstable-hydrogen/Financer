@@ -42,6 +42,14 @@ export async function deleteBorrower(_: FormState, form: FormData): Promise<Form
   redirect("/lending");
 }
 
+/** Zero, in whichever box is filled in, means that there is no interest. */
+const isZero = (typed?: string) => typed !== undefined && /^\s*0+(\.0*)?\s*$/.test(typed);
+function withoutZero(values: Record<string, string>): Record<string, string> {
+  const { charge, rate, ...rest } = values;
+  const free = values.model?.endsWith("_fixed") ? isZero(charge) : values.model?.endsWith("_percent") && isZero(rate);
+  return free ? { ...rest, model: "none" } : values;
+}
+
 const loanFields = z.object({
   principal: money,
   on: date,
@@ -55,7 +63,7 @@ const loanFields = z.object({
 /** What the terms typed so far would add. Null while something is missing or not valid. */
 export async function previewLoan(values: Record<string, string>): Promise<LoanPreview[] | null> {
   await requireUser();
-  const input = loanFields.pick({ principal: true, on: true, model: true, charge: true, rate: true }).safeParse(values);
+  const input = loanFields.pick({ principal: true, on: true, model: true, charge: true, rate: true }).safeParse(withoutZero(values));
   if (!input.success) return null;
   const v = input.data;
   const supabase = await createClient();
@@ -68,7 +76,7 @@ export async function previewLoan(values: Record<string, string>): Promise<LoanP
 export async function saveLoan(_: FormState, form: FormData): Promise<FormState> {
   await requireUser();
   const values = formValues(form);
-  const input = loanFields.safeParse(values);
+  const input = loanFields.safeParse(withoutZero(values));
   if (!input.success) return { fieldErrors: fieldErrors(input.error), values };
   const v = input.data;
   const terms = {
@@ -100,10 +108,11 @@ export async function deleteLoan(_: FormState, form: FormData): Promise<FormStat
   await requireUser();
   const input = z.object({ id }).safeParse(formValues(form));
   if (!input.success) return { error: "That loan doesn't exist." };
+  const [entry] = await read<Loan>("loans_overview", { p_loan_id: input.data.id });
   const failure = await mutate("delete_loan", { p_id: input.data.id });
   if (failure) return failure;
   revalidatePath("/", "layout");
-  redirect("/lending");
+  redirect(entry?.is_owing ? "/owing" : "/lending");
 }
 
 export type RepaymentState = FormState & { preview?: RepaymentPreview };

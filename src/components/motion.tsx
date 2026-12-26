@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
    --------------------------------------------------------------------------- */
 
 const ORDER = [
-  "dashboard", "plan", "savings", "goals", "lending", "collections", "calendar", "investments", "income-expenses", "reminders", "analytics", "rewind", "story", "settings", "notifications", "pocket",
+  "dashboard", "plan", "savings", "goals", "lending", "owing", "collections", "calendar", "investments", "income-expenses", "reminders", "analytics", "rewind", "story", "settings", "notifications", "pocket",
 ];
 type Turn = "next" | "previous" | "in" | "out";
 

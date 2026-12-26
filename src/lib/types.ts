@@ -38,6 +38,8 @@ export type Loan = {
   charges_accrued: string; charges_collected: string; charges_waived: string; charges_left: string;
   outstanding: string; next_charge_on: string | null; status: "active" | "overdue" | "closed";
   has_repayments: boolean; last_repayment_on: string | null;
+  /** Money owed without interest, which has a section of its own. */
+  is_owing: boolean;
 };
 
 /** What a loan would come to after its first periods, before it is saved. */
@@ -88,7 +90,7 @@ export type LendingSummary = {
 export type BorrowerRow = {
   id: string; name: string; open_loans: number; total_loans: number;
   principal_lent: string; principal_recovered: string; charges_accrued: string; charges_collected: string;
-  principal_left: string; charges_left: string; outstanding: string;
+  principal_left: string; charges_left: string; outstanding: string; only_owing: boolean;
 };
 
 export type Borrower = { id: string; name: string; notes: string };

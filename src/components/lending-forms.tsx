@@ -123,13 +123,13 @@ export function LoanForm({ loan, borrowers = [], borrowerId = "", requestId, tod
             <MoneyField
               key={model} label={`Interest per ${PERIOD[frequency]}`} name="charge" errors={own && e.charge}
               defaultValue={own?.charge ?? saved?.charge_amount ?? USUAL[frequency].fixed}
-              hint={`Added after each completed ${frequency === "weekly" ? "7 days" : PERIOD[frequency]}. It doesn't compound.`}
+              hint={`Added after each completed ${frequency === "weekly" ? "7 days" : PERIOD[frequency]}. It doesn't compound. Enter 0 for no interest.`}
             />
           ) : (
             <TextField
               key={model} label={`Percentage per ${PERIOD[frequency]}`} name="rate" inputMode="decimal" autoComplete="off" errors={own && e.rate}
               defaultValue={own?.rate ?? saved?.rate_percent ?? USUAL[frequency].percent}
-              hint={`Of the original amount, added after each completed ${frequency === "weekly" ? "7 days" : PERIOD[frequency]}. It doesn't compound.`}
+              hint={`Of the original amount, added after each completed ${frequency === "weekly" ? "7 days" : PERIOD[frequency]}. It doesn't compound. Enter 0 for no interest.`}
             />
           ))}
           <div aria-live="polite" className="empty:hidden">

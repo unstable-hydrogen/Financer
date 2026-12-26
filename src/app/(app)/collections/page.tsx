@@ -41,10 +41,10 @@ export default async function CollectionsPage({ searchParams }: PageProps<"/coll
 
   return (
     <>
-      <PageHeader title="Collections" description="Payments you're expecting, worked out from your loans.">
+      <PageHeader title="Collections" description="Payments you're expecting, worked out from Lending and Owing.">
         {loans.some((l) => l.status !== "closed") && <Button asChild><Link href="/collections/new">Schedule collection</Link></Button>}
       </PageHeader>
-      {loans.length === 0 ? (
+      {loans.length + open.length + receipts.length === 0 ? (
         <Empty title="Nothing to collect yet">
           Add a loan in <TextLink href="/lending">Lending</TextLink>, and its payments will appear here.
         </Empty>
