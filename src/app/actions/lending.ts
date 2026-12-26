@@ -10,7 +10,7 @@ import { detectType, MAX_DOCUMENT_BYTES } from "@/lib/documents";
 import { date, formValues, id, money, optionalDate, optionalMoney, requiredText, text } from "@/lib/fields";
 import { getFormat } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import type { Loan, LoanPreview, RepaymentPreview } from "@/lib/types";
+import type { LedgerLine, Loan, LoanPreview, RepaymentPreview } from "@/lib/types";
 import { fieldErrors, type FormState } from "@/lib/validation";
 
 const borrowerFields = z.object({
@@ -151,7 +151,16 @@ export async function submitRepayment(_: RepaymentState, form: FormData): Promis
     const { data, error } = await supabase.rpc("preview_repayment", {
       p_loan_id: k.loan_id, p_action: k.action, p_repayment_id: k.repayment_id ?? null, ...details,
     });
-    return error ? { ...describeError(error), values } : { preview: data as RepaymentPreview, values };
+    if (error) return { ...describeError(error), values };
+    const preview = data as RepaymentPreview;
+    if (k.action === "record" || k.action === "add") {
+      const [lines, { money: show, date: say }] = await Promise.all([read<LedgerLine>("loan_ledger", { p_loan_id: k.loan_id }), getFormat()]);
+      const { p_amount, p_on } = details as { p_amount: string; p_on: string };
+      if (lines.some((l) => l.repayment_id && l.amount === p_amount && l.event_date === p_on)) {
+        preview.warning = `${show(p_amount)} on ${say(p_on)} is already recorded. Save this only if they paid it twice.`;
+      }
+    }
+    return { preview, values };
   }
 
   const failure = k.action === "record"

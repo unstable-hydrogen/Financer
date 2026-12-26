@@ -80,7 +80,9 @@ test("the update keeps every record of a database that is already in use", async
   const sql = (some: string[]) => some.map((f) => readFileSync(path.join(folder, f), "utf8")).join("\n");
   const old = await createTestDb(sql(files.slice(0, at)));
   const user = await createUser(old, "old@example.test");
-  await seed(old, buildFixture(user));
+  const { accepted_checks: later, ...then } = buildFixture(user); // a table that came afterwards
+  expect(later).toBeTruthy();
+  await seed(old, then);
   const read = async () => ({
     loans: (await rpc(old, user, "loans_overview")).map((l) => ({ ...l, is_owing: undefined })), lending: await rpc(old, user, "lending_summary"),
     ledger: (await old.query("select * from public.repayments")).rows, progress: await rpc(old, user, "progress_summary"),

@@ -34,6 +34,7 @@ export function buildFixture(userId: string): Fixture {
     budgets: { ...own, id: id(), category_id: ids.category, month: d, amount: "300.00" },
     reminders: { ...own, id: ids.reminder, title: "Collect from Rahul", borrower_id: ids.borrower, loan_id: ids.loan, due_on: "2026-01-15" },
     lend_requests: { ...own, id: id(), person: "Kiran", amount: "2000.00" },
+    accepted_checks: { ...own, id: id(), key: "loan:x" },
     notifications: { ...own, id: id(), reminder_id: ids.reminder, title: "Due today", dedupe_key: ids.reminder },
     audit_logs: { ...own, id: id(), table_name: "loans", record_id: ids.loan, action: "update" },
     push_devices: { ...own, id: id(), endpoint: `https://fcm.googleapis.com/fcm/send/${id()}`, p256dh: "B".repeat(87), auth: "a".repeat(22) },

@@ -8,10 +8,11 @@ import { mutateFor, read, removeRow, saveRow } from "@/lib/db";
 import { addDays, weekday } from "@/lib/dates";
 import { date, formValues, id, money as moneyField, optionalMoney, requiredText, text } from "@/lib/fields";
 import { getFormat } from "@/lib/format";
+import { getLimits } from "@/lib/limits";
 import { percentOf, subtractMoney, sumMoney } from "@/lib/money";
 import { HIDE_COOKIE, isHidden } from "@/lib/privacy";
 import { createClient } from "@/lib/supabase/server";
-import type { BorrowerRow, CanLend, ExpectedMoney, Goal, LendingSummary, Loan, ProgressSummary, WhatIf } from "@/lib/types";
+import type { BorrowerRow, CanLend, ExpectedMoney, Goal, LendingSummary, Loan, MoneyPosition, ProgressSummary, WhatIf } from "@/lib/types";
 import { fieldErrors, type FormState } from "@/lib/validation";
 
 const spoken = (iso: string, format: (iso: string) => string) => `${weekday(iso).slice(0, 3)}, ${format(iso)}`;
@@ -109,24 +110,44 @@ export async function checkLoan(values: Record<string, string>): Promise<LoanChe
   await requireUser();
   const t = terms.safeParse(values);
   if (!t.success) return null;
-  const [format, answer, borrowers, shift] = await Promise.all([
-    getFormat(), mutateFor<CanLend[]>("when_can_lend", { p_amount: t.data.principal }), read<BorrowerRow>("borrowers_overview"), dateShift(null, t.data),
+  const on = date.safeParse(values.on).data;
+  const due = date.safeParse(values.due).data;
+  const { principal, model, charge, rate } = t.data;
+  const [format, answer, borrowers, shift, [p], limits, loans, end] = await Promise.all([
+    getFormat(), mutateFor<CanLend[]>("when_can_lend", { p_amount: principal }), read<BorrowerRow>("borrowers_overview"), dateShift(null, t.data),
+    read<MoneyPosition>("money_position"), getLimits(), read<Loan>("loans_overview"),
+    on && due && due >= on ? read<{ interest: string; total: string }>("preview_settlement", { p_principal: principal, p_on: on, p_model: model, p_due: due, p_charge: charge ?? null, p_rate: rate ?? null }) : [],
   ]);
   const { money, date: show } = format;
   const lines: LoanCheck["lines"] = [];
-  if (answer.data) {
-    const [a] = answer.data;
-    const left = subtractMoney(a.free, t.data.principal);
-    lines.push(left !== null
-      ? { text: `You have ${money(a.free)} free, and would keep ${money(left)}.${a.ready_on === format.today ? "" : " Some of it is promised to people who are waiting."}`, warn: a.ready_on !== format.today }
-      : { text: `You have only ${money(a.free)} free. ${a.ready_on ? `There should be enough on ${spoken(a.ready_on, show)}.` : "What is expected to come in isn't enough either."}`, warn: true });
-  }
-  const owed = sumMoney(borrowers.map((b) => b.outstanding));
   const person = borrowers.find((b) => b.id === values.borrower_id);
-  if (person && borrowers.some((b) => b.id !== person.id && b.outstanding !== "0.00")) {
-    const share = percentOf(sumMoney([person.outstanding, t.data.principal]), sumMoney([owed, t.data.principal]));
-    lines.push({ text: `${share}% of what you're owed would be with ${person.name}.`, warn: Number(share) >= 50 });
+  const left = subtractMoney(p.can_lend, principal);
+  if (left !== null) lines.push({ text: `You can lend ${money(p.can_lend)}, and would keep ${money(left)} of it.` });
+  else if (answer.data) {
+    const [a] = answer.data;
+    const kept = [p.in_savings, p.in_reserve, p.for_bills, p.promised].some((x) => x !== "0.00") ? " The rest of your balance is set aside or promised." : "";
+    lines.push({ text: `You can only lend ${money(p.can_lend)} now.${kept} ${a.ready_on ? `There should be enough on ${spoken(a.ready_on, show)}.` : "What is expected to come in isn't enough either."}`, warn: true });
   }
+  if (p.reserve_wanted !== "0.00") {
+    // What is left of the cash after savings, bills and this loan has to cover the reserve.
+    const after = subtractMoney(p.cash, sumMoney([p.in_savings, p.for_bills, principal])) ?? "0.00";
+    lines.push(subtractMoney(after, p.reserve_wanted) !== null
+      ? { text: `Your emergency reserve of ${money(p.reserve_wanted)} stays untouched.` }
+      : { text: `Your emergency reserve would drop to ${money(after)}, instead of ${money(p.reserve_wanted)}.`, warn: true });
+  }
+  if (person) {
+    const then = sumMoney([person.outstanding, principal]);
+    if (person.outstanding !== "0.00") lines.push({ text: `${person.name} already owes you ${money(person.outstanding)}. It would be ${money(then)}.` });
+    if (limits.person && subtractMoney(limits.person, then) === null) lines.push({ text: `That is above your limit of ${money(limits.person)} for one person.`, warn: true });
+    if (borrowers.some((b) => b.id !== person.id && b.outstanding !== "0.00")) {
+      const share = percentOf(then, sumMoney([...borrowers.map((b) => b.outstanding), principal]));
+      lines.push({ text: `${share}% of what you're owed would be with ${person.name}.`, warn: Number(share) >= 50 });
+    }
+    if (loans.some((l) => l.borrower_id === person.id && l.principal === principal && l.disbursed_on === on)) {
+      lines.push({ text: `${person.name} already has a loan of ${money(principal)} from this day. Is this the same one?`, warn: true });
+    }
+  }
+  if (end[0]) lines.push({ text: `On ${show(due!)}, they would owe ${money(end[0].total)}, with ${money(end[0].interest)} of interest.` });
   if (shift.new_reach_on && shift.new_reach_on !== shift.reach_on) {
     lines.push({ text: `Your goals would be reached around ${show(shift.new_reach_on)}${shift.reach_on ? `, instead of ${show(shift.reach_on)}` : ""}.` });
   }

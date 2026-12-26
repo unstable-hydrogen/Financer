@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Bell, CalendarCheck, CalendarDays, ChartColumn, Compass, Eye, EyeOff, HandCoins, Inbox, LayoutDashboard, LogOut, Menu,
+  Bell, CalendarCheck, CalendarDays, ChartColumn, Compass, Eye, EyeOff, HandCoins, Inbox, LayoutDashboard, LogOut, Map, Menu,
   PiggyBank, Search, Settings, Smartphone, Target, TrendingUp, Users, Wallet, X,
 } from "lucide-react";
 import Link from "@/components/ui/link";
@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/money", label: "Money map", icon: Map },
   { href: "/plan", label: "Plan", icon: Compass },
   { href: "/savings", label: "Savings", icon: PiggyBank },
   { href: "/goals", label: "Goals", icon: Target },

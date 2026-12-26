@@ -8,7 +8,7 @@ import { searchIndex, togglePrivacy, type Found } from "@/app/actions/planning";
 import { cn } from "@/lib/utils";
 
 const PAGES: Found[] = [
-  ["Dashboard", "/dashboard"], ["Plan: when can I lend?", "/plan"], ["Savings", "/savings"], ["Goals", "/goals"], ["Lending", "/lending"], ["Owing", "/owing"], ["Collections", "/collections"],
+  ["Dashboard", "/dashboard"], ["Money map", "/money"], ["Plan: when can I lend?", "/plan"], ["Activity", "/activity"], ["Savings", "/savings"], ["Goals", "/goals"], ["Lending", "/lending"], ["Owing", "/owing"], ["Collections", "/collections"],
   ["Calendar", "/calendar"], ["Investments", "/investments"], ["Reminders", "/reminders"], ["Analytics", "/analytics"], ["People and returns", "/analytics?view=people"],
   ["Time machine", "/rewind"], ["Monthly story", "/story"], ["Pocket view", "/pocket"], ["Notifications", "/notifications"], ["Profile & Settings", "/settings"],
 ].map(([label, href]) => ({ key: href, label, href, detail: "Page" }));

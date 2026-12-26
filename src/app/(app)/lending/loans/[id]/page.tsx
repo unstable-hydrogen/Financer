@@ -229,8 +229,8 @@ export default async function LoanPage({ params, searchParams }: PageProps<"/len
             action={payInFull} fields={{ loan_id: loan.id, request_id: crypto.randomUUID(), amount: loan.outstanding }}
             trigger="Paid in full" title={`Did ${loan.borrower_name} pay everything?`} confirm={`Yes, I got ${money(loan.outstanding)}`}
           >
-            This records {money(loan.outstanding)} as received today: {money(loan.principal_left)} of principal and {money(loan.charges_left)} of interest. The
-            loan closes and moves to your history. If it was paid on another day, use Record repayment instead.
+            This records {money(loan.outstanding)} as received today: {money(loan.principal_left)} of principal and {money(loan.charges_left)} of interest.
+            {loan.has_repayments && ` They paid ${money(sumMoney([loan.principal_recovered, loan.charges_collected]))} before.`} The loan closes and moves to your history. If it was paid on another day, use Record repayment instead.
           </Confirm>
         )}
         <Button asChild variant="outline"><Link href={`/lending/loans/${loan.id}/edit`}>Edit</Link></Button>

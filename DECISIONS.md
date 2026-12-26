@@ -44,6 +44,16 @@ How the app behaves where more than one answer would have made sense.
 - It counts in the balance, assets, goals, calendar and "When can I lend?", because the money is out.
 - Typing 0 as a loan's interest makes it a loan without charges.
 
+## Safety
+
+- What can be lent = balance - savings - emergency reserve - recurring bills of the next 30 days -
+  what is promised to people who are waiting.
+- If there isn't enough cash for all of that, it is divided in this order: savings, reserve, bills,
+  promises.
+- Limits warn. They never stop a loan.
+- A borrower gets a verdict only after three loans that were repaid or fell due.
+- Checks only report. Accepting a finding hides it until another record joins it.
+
 ## Planning
 
 - Money set aside as savings, late payments and loans without a date aren't counted as free to lend.

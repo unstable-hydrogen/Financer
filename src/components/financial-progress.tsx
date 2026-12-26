@@ -10,7 +10,7 @@ import { toSize } from "@/lib/chart";
 import { roughlyFromToday } from "@/lib/dates";
 import { getFormat } from "@/lib/format";
 import { subtractMoney, sumMoney } from "@/lib/money";
-import type { Goal, ProgressPoint, ProgressSummary, ProgressUnit } from "@/lib/types";
+import type { Goal, MoneyPosition, ProgressPoint, ProgressSummary, ProgressUnit } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 type Props = { s: ProgressSummary; goals: Goal[]; goal?: Goal };
@@ -51,8 +51,8 @@ async function outlook({ s, goals, goal }: Props): Promise<{ short: string; long
 }
 
 /** What the user has, as solid bars, beside the figures behind them. Each figure opens to show its parts. */
-export async function BalanceOverview(props: Props & { owner: string; spending: boolean }) {
-  const { s, goals, goal, owner, spending } = props;
+export async function BalanceOverview(props: Props & { owner: string; spending: boolean; position: MoneyPosition }) {
+  const { s, goals, goal, owner, spending, position: p } = props;
   const { money, currency } = await getFormat();
   const view = await outlook(props);
   const minus = (v: string) => (zero(v) ? money(v) : `−${money(v)}`);
@@ -107,6 +107,16 @@ export async function BalanceOverview(props: Props & { owner: string; spending: 
             This is worked out from your records, not from a bank.
             {!spending && <> Spending isn&apos;t recorded, so the real amount may be lower. <TextLink href="/settings">Turn on Income &amp; Expenses</TextLink></>}
           </p>
+        </ExpandRow>
+
+        <ExpandRow title="Can lend now" value={<CountUp id={`${owner}:lend`} value={p.can_lend} currency={currency} />} hint={zero(p.short) ? "What is free of your total balance" : `${money(p.short)} short of what you want to keep`}>
+          <Breakdown
+            items={[
+              ["Total balance", money(p.cash)], ["Savings", minus(p.in_savings)], ["Emergency reserve", minus(p.in_reserve)], ["Bills in the next 30 days", minus(p.for_bills)],
+              ["Promised to people", minus(p.promised)], ["Can lend now", money(p.can_lend), true],
+            ]}
+          />
+          <p className="mt-4 text-muted"><TextLink href="/money">Open the money map</TextLink> to set your reserve and limits.</p>
         </ExpandRow>
 
         <ExpandRow title="Total collected" value={<CountUp id={`${owner}:collected`} value={collected} currency={currency} />} hint="Everything people have paid back">

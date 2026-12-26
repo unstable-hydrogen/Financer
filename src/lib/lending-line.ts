@@ -11,7 +11,7 @@ export async function lendingLine() {
   ]);
   const [next] = expected;
   return {
-    room, expected, free: money(room.free),
+    room, expected, free: money(room.can_lend),
     next: next && {
       amount: money(Number(next.amount).toFixed(2)), name: next.borrower_name,
       on: next.expected_on === today ? "today" : `${weekday(next.expected_on).slice(0, 3)}, ${date(next.expected_on)}`,

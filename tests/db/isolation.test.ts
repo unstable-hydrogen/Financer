@@ -9,7 +9,7 @@ const template = buildFixture(randomUUID());
 const TABLES = Object.keys(template);
 const WRITABLE = [
   "borrowers", "collections", "investments", "expenses",
-  "expense_categories", "budgets", "recurring_rules", "reminders", "lend_requests",
+  "expense_categories", "budgets", "recurring_rules", "reminders", "lend_requests", "accepted_checks",
 ];
 const DENIED = /permission denied|row-level security/;
 /** Functions that cover every user. Only the server's secret key may run them. */

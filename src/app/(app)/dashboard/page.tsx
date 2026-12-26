@@ -22,7 +22,7 @@ import { subtractMoney, sumMoney } from "@/lib/money";
 import { id as idField } from "@/lib/fields";
 import { reminderItems } from "@/lib/reminders";
 import type {
-  CategoryMonth, Collection, Goal, InvestmentGroup, InvestmentSummary, LendingMonth, LendingSummary, Loan, ProgressPoint, ProgressSummary, Reminder, SavingsMonth, SavingsSummary,
+  CategoryMonth, Collection, Goal, InvestmentGroup, InvestmentSummary, LendingMonth, LendingSummary, Loan, MoneyPosition, ProgressPoint, ProgressSummary, Reminder, SavingsMonth, SavingsSummary,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -264,7 +264,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   // An address with a goal that has since been finished or deleted shows all of them instead.
   const goal = active.length > 1 ? active.find((g) => g.id === idField.safeParse(asked).data) : undefined;
   const [progress] = await read<ProgressSummary>("progress_summary", { p_goal_id: goal?.id ?? null });
-  const [points, [savings], savingsMonths, [lending], lendingMonths, open, reminders, [investments], groups, categories, everyOwing] = await Promise.all([
+  const [points, [savings], savingsMonths, [lending], lendingMonths, open, reminders, [investments], groups, categories, everyOwing, [position]] = await Promise.all([
     read<ProgressPoint>("progress_series", { p_goal_id: goal?.id ?? null, p_reach: progress.reach_on }),
     read<SavingsSummary>("savings_summary"),
     read<SavingsMonth>("savings_by_month", { p_months: 12 }),
@@ -276,6 +276,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
     read<InvestmentGroup>("investments_by_category"),
     profile.expenses_enabled ? read<CategoryMonth>("month_categories", { p_month: month }) : [],
     read<Loan>("loans_overview", { p_owing: true }),
+    read<MoneyPosition>("money_position"),
   ]);
   const owing = everyOwing.filter((o) => o.status !== "closed");
   const saves = !isZero(savings.contributions) || !isZero(savings.total_income);
@@ -300,7 +301,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         <div className="mt-6"><QuickActions /></div>
       </Scene>
 
-      <Scene id="balance"><BalanceOverview {...shared} owner={profile.id} spending={profile.expenses_enabled} /></Scene>
+      <Scene id="balance"><BalanceOverview {...shared} owner={profile.id} spending={profile.expenses_enabled} position={position} /></Scene>
 
       <Scene id="lending">
         {lends ? <Lending s={lending} owner={profile.id} /> : (

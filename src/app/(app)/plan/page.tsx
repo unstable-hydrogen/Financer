@@ -53,9 +53,12 @@ export default async function PlanPage() {
             </p>
             <ul className="mt-6 space-y-2 text-sm text-muted">
               {room.set_aside !== "0.00" && <li>{money(room.set_aside)} is set aside as savings, so it isn&apos;t counted.</li>}
+              {room.reserve !== "0.00" && <li>{money(room.reserve)} is your emergency reserve. <TextLink href="/money">Change it</TextLink></li>}
+              {room.bills !== "0.00" && <li>{money(room.bills)} is for bills in the next 30 days.</li>}
+              {room.promised !== "0.00" && <li>{money(room.promised)} is kept for the people who are waiting.</li>}
               {room.late !== "0.00" && <li><span className="text-danger">{money(room.late)} is late</span>, so it isn&apos;t counted on. <TextLink href="/collections">Collections</TextLink></li>}
               {room.undated !== "0.00" && <li>{money(room.undated)} is owed to you without a date. Add dates in <TextLink href="/lending">Lending</TextLink> or <TextLink href="/owing">Owing</TextLink> to count it.</li>}
-              {room.free !== "0.00" && room.monthly_rate && Number(room.monthly_rate) > 0 && <li>Your current loans add {room.monthly_rate}% a month on average. Money that stays here adds nothing.</li>}
+              {room.can_lend !== "0.00" && room.monthly_rate && Number(room.monthly_rate) > 0 && <li>Your current loans add {room.monthly_rate}% a month on average. Money that stays here adds nothing.</li>}
             </ul>
             <form action={saveMargin} className="mt-8 flex flex-wrap items-center gap-3 text-sm">
               <label htmlFor="margin" className="text-muted">Extra days, in case someone pays late</label>

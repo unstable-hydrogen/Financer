@@ -8,7 +8,13 @@ const GROUPS: Record<string, { theme: "light" | "dark"; pages: (ids: Ids) => Rec
     theme: "dark",
     pages: () => ({
       "/dashboard": "dashboard-mobile", "/collections?view=month": "collections-mobile", "/collections/new": "",
-      "/plan": "plan-mobile", "/pocket": "pocket-mobile", "/owing": "owing-mobile", "/owing/new": "", "/reminders": "reminders-mobile", "/reminders/new": "", "/notifications": "notifications-mobile", "/settings": "settings-mobile",
+      "/reminders": "reminders-mobile", "/reminders/new": "", "/notifications": "notifications-mobile", "/settings": "settings-mobile",
+    }),
+  },
+  "planning and owing": {
+    theme: "dark",
+    pages: () => ({
+      "/plan": "plan-mobile", "/pocket": "pocket-mobile", "/owing": "owing-mobile", "/owing/new": "", "/money": "money-map-mobile", "/activity": "activity-mobile",
     }),
   },
   "savings and goals": {

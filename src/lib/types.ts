@@ -60,7 +60,22 @@ export type ProgressPoint = { unit: ProgressUnit; on_date: string; actual: strin
 /** Planning. See 20261226000008_planning.sql. */
 export type LendingRoom = {
   free: string; available: string; set_aside: string; promised: string; late: string; undated: string; expected: string;
-  margin_days: number; monthly_rate: string | null;
+  margin_days: number; monthly_rate: string | null; reserve: string; bills: string; can_lend: string;
+};
+/** Where the money is. See 20261227000002_safety.sql. */
+export type MoneyPosition = {
+  cash: string; in_savings: string; in_reserve: string; for_bills: string; promised: string; can_lend: string; short: string;
+  reserve_wanted: string; promised_wanted: string; principal_out: string; interest_due: string; interest_collected: string; principal_collected: string;
+  assets: string; overdue: string; total: string;
+};
+export type Activity = {
+  kind: "lent" | "owing" | "interest" | "repayment" | "waiver" | "correction" | "saved" | "withdrawn" | "moved" | "invested" | "income" | "expense";
+  on_date: string; recorded_at: string | null; amount: string | null; name: string; note: string;
+  ref: "loan" | "saving" | "investment" | "income" | "expense"; ref_id: string;
+};
+export type Issue = {
+  key: string; kind: "books" | "same_repayment" | "same_loan" | "same_income" | "same_expense" | "same_person" | "promise";
+  name: string; amount: string | null; on_date: string | null; times: number; ref: "loan" | "borrower" | "income" | "expense" | "plan"; ref_id: string;
 };
 export type CanLend = { ready_on: string | null; free: string; promised: string; missing: string | null };
 /** The amounts here are numbers from the database, only for showing. */
@@ -107,6 +122,8 @@ export type RepaymentPreview = {
     charges_after: string; principal_after: string; outstanding_after: string;
   }[];
   outstanding_today: string;
+  /** Something to look at again before saving. */
+  warning?: string;
 };
 
 /** An expected payment: the full amount on a loan's due date, or an amount the user scheduled. */

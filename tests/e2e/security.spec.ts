@@ -75,7 +75,7 @@ test("no overview or prefilled form mentions another user's records", async ({ p
     `/savings/add?goal=${goal}`, `/savings/withdraw?goal=${goal}`, `/savings/transfer?goal=${goal}`, `/savings/allocate?income=${income}`,
     `/lending/loans/new?borrower=${borrower}`, `/collections/new?loan=${weekly}`, `/reminders/new?loan=${weekly}`,
     "/dashboard", "/savings", "/goals", "/lending", "/lending/repay", "/collections?view=month", "/investments", "/income-expenses",
-    "/reminders", "/notifications", "/analytics", "/analytics?view=lending", "/analytics?view=people", "/plan", "/owing", "/owing/new", "/calendar", "/rewind", "/story", "/pocket", "/analytics?view=investments", "/analytics?view=expenses",
+    "/reminders", "/notifications", "/analytics", "/analytics?view=lending", "/analytics?view=people", "/plan", "/money", "/activity", "/owing", "/owing/new", "/calendar", "/rewind", "/story", "/pocket", "/analytics?view=investments", "/analytics?view=expenses",
   ]) {
     await other.goto(address);
     await expect(other.getByRole("heading", { level: 1 })).toBeVisible();

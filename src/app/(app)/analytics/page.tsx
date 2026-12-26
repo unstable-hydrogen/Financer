@@ -325,6 +325,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps<"/analyt
   return (
     <div data-wide>
       <PageHeader title="Analytics">
+        <Button asChild variant="outline"><Link href="/activity">Activity</Link></Button>
         <Button asChild variant="outline"><Link href="/rewind">Time machine</Link></Button>
         <Button asChild variant="outline"><Link href="/story">Monthly story</Link></Button>
       </PageHeader>

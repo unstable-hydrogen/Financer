@@ -6,11 +6,12 @@ import { LendingRings } from "@/components/lending-rings";
 import { LoanHistory, LoanList } from "@/components/loan-list";
 import { Button } from "@/components/ui/button";
 import { Confirm } from "@/components/ui/confirm";
-import { Beside, Empty, Figures, PageHeader, Panel } from "@/components/ui/page";
+import { Beside, Empty, FigureGrid, Figures, PageHeader, Panel } from "@/components/ui/page";
 import { getBorrower } from "@/lib/borrowers";
 import { read } from "@/lib/db";
 import { getFormat } from "@/lib/format";
-import { habitText } from "@/lib/habits";
+import { sumMoney } from "@/lib/money";
+import { reliability } from "@/lib/habits";
 import type { BorrowerRow, Habit, Loan, Receipt } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Borrower" };
@@ -29,7 +30,7 @@ export default async function BorrowerPage({ params }: PageProps<"/lending/borro
   const habit = habits.find((h) => h.borrower_id === borrower.id);
   return (
     <>
-      <PageHeader title={borrower.name} description={habit && habit.judged > 0 ? habitText(habit) : undefined} back={{ href: "/lending", label: "Lending" }}>
+      <PageHeader title={borrower.name} back={{ href: "/lending", label: "Lending" }}>
         <Button asChild><Link href={`/lending/loans/new?borrower=${borrower.id}`}>Create loan</Link></Button>
         <Button asChild variant="outline"><Link href={`/lending/borrowers/${borrower.id}/edit`}>Edit</Link></Button>
       </PageHeader>
@@ -50,6 +51,19 @@ export default async function BorrowerPage({ params }: PageProps<"/lending/borro
             <LendingRings lent={b.principal_lent} recovered={b.principal_recovered} accrued={b.charges_accrued} collected={b.charges_collected} owed={b.outstanding} />
           </Panel>
         </Beside>
+      )}
+      {habit && b && b.total_loans > 0 && (
+        <Panel title="How they pay">
+          <p className="mb-6 max-w-xl text-2xl leading-snug font-medium tracking-tight">{reliability(habit)}</p>
+          <FigureGrid
+            className="sm:grid-cols-4"
+            items={[
+              ["Loans", `${b.open_loans} open, ${b.total_loans - b.open_loans} closed`], ["Paid back in total", money(sumMoney([b.principal_recovered, b.charges_collected]))],
+              ["Paid late", `${habit.judged - habit.on_time} of ${habit.judged}`], ["Late on average", habit.judged > habit.on_time ? `${habit.average_late} ${habit.average_late === 1 ? "day" : "days"}` : "—"],
+            ]}
+          />
+          <p className="mt-6 max-w-xl text-sm text-muted">A loan counts here once it is repaid, or once its due date has passed. Loans without a due date don&apos;t count.</p>
+        </Panel>
       )}
       {borrower.notes && <Panel title="Notes"><p className="whitespace-pre-wrap break-words text-sm">{borrower.notes}</p></Panel>}
       {loans.length > 0 ? (

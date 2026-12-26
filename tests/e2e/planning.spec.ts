@@ -24,7 +24,7 @@ test("when can I lend: an answer for any amount, a reply to copy, and a fair wai
   await expect(main(page).getByText("Free to lend today").locator("+ p")).toHaveText("₹2,000");
   await expect(main(page).getByText(/^Next: ₹6,500 on .*, from Rahul\.$/)).toBeVisible();
 
-  const ask = page.getByLabel("Someone needs");
+  const ask = main(page).getByLabel("Someone needs");
   await ask.fill("2,000");
   await expect(main(page).getByText("Yes, you can lend ₹2,000 today")).toBeVisible();
   await ask.fill("10000");
@@ -60,10 +60,10 @@ test("before lending, the form says what it would mean", async ({ page }) => {
   await page.getByLabel("Borrower").selectOption("Rahul");
   await page.getByLabel("Amount lent").fill("3000");
   const check = main(page).getByRole("region", { name: "Before you lend" });
-  await expect(check).toContainText(`You have only ₹2,000 free. There should be enough on`);
+  await expect(check).toContainText(`You can only lend ₹2,000 now. There should be enough on`);
   await expect(check).toContainText("65.5% of what you're owed would be with Rahul."); // 9,500 of 14,500
   await page.getByLabel("Amount lent").fill("500");
-  await expect(check).toContainText("You have ₹2,000 free, and would keep ₹1,500.");
+  await expect(check).toContainText("You can lend ₹2,000, and would keep ₹1,500 of it.");
 });
 
 test("what if, the next days and the calendar follow the loans", async ({ page }) => {
@@ -79,7 +79,7 @@ test("what if, the next days and the calendar follow the loans", async ({ page }
   await expect(days).toHaveAttribute("aria-valuetext", "Today: ₹2,000. Your total balance now");
 
   // 5,000 at 10% a month adds 500, so the missing 2,500 takes five months.
-  const slider = page.getByLabel(/^If I lend this much more/);
+  const slider = main(page).getByLabel(/^If I lend this much more/);
   await slider.fill("5000");
   const five = new Date(`${day(0)}T00:00:00Z`);
   const last = new Date(Date.UTC(five.getUTCFullYear(), five.getUTCMonth() + 6, 0)).getUTCDate();
@@ -118,7 +118,7 @@ test("the time machine shows any day as it was", async ({ page }) => {
   await page.goto("/rewind");
   await expect(figure(page, "Total balance")).toHaveText("₹8,500");
   await expect(figure(page, "Owed to you")).toHaveText("₹5,000");
-  const slider = page.getByLabel("Day", { exact: true });
+  const slider = main(page).getByLabel("Day", { exact: true });
   await slider.focus();
   await page.keyboard.press("ArrowLeft");
   await expect(figure(page, "Total balance")).toHaveText("₹2,000");
@@ -181,7 +181,7 @@ test("hiding amounts hides every one of them, on every page, until they are show
   await expect(page.getByRole("button", { name: "Privacy", pressed: true }).first()).toBeVisible();
   for (const address of [
     "/dashboard", "/plan", "/savings", "/goals", "/lending", `/lending/loans/${weekly}`, "/collections?view=month", "/calendar", "/analytics?view=lending", "/analytics?view=people",
-    "/rewind", "/story", "/pocket",
+    "/rewind", "/story", "/pocket", "/money", "/activity",
   ]) {
     await page.goto(address);
     await expect(main(page).getByRole("heading", { level: 1 }), address).toBeAttached();

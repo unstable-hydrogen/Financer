@@ -87,6 +87,7 @@
   --animate-dialog-out: dialog 0.15s ease-in reverse both;
   --animate-drawer-in: drawer 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-drawer-out: drawer 0.2s ease-in reverse both;
+  --animate-stretch: stretch 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-grow: grow 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
   @keyframes arrive {
     from { opacity: 0; transform: translateY(6px); }
@@ -106,6 +107,9 @@
   @keyframes reveal {
     from { clip-path: inset(-10% 100% -10% -10%); }
     to { clip-path: inset(-10%); }
+  }
+  @keyframes stretch {
+    from { transform: scaleX(0); }
   }
   @keyframes grow {
     from { transform: scaleY(0); }
@@ -291,7 +295,7 @@
   }
 
   /* Graphs hold their first frame until their section is on screen. */
-  [data-seen="no"] :is(.animate-sweep, .animate-reveal, .animate-grow, .solid, .figure, .ripple) {
+  [data-seen="no"] :is(.animate-sweep, .animate-reveal, .animate-grow, .animate-stretch, .solid, .figure, .ripple) {
     animation-play-state: paused;
   }
   .figure {

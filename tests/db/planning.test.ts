@@ -198,7 +198,7 @@ test("stays quick with a hundred loans and twenty people waiting", async () => {
   const slow: string[] = [];
   for (const [fn, args] of [
     ["lending_room", {}], ["when_can_lend", { p_amount: "500" }], ["expected_money", {}], ["lending_queue", {}], ["cash_flow", {}], ["daily_brief", {}],
-    ["borrower_habits", {}], ["loan_returns", {}], ["what_if", { p_goal_id: null, p_principal: "500", p_model: "weekly_fixed", p_charge: "5" }],
+    ["money_position", {}], ["find_issues", {}], ["activity", {}], ["borrower_habits", {}], ["loan_returns", {}], ["what_if", { p_goal_id: null, p_principal: "500", p_model: "weekly_fixed", p_charge: "5" }],
   ] as [string, Json][]) {
     const begun = performance.now();
     await rpc(db, u, fn, args);

@@ -35,10 +35,29 @@ function useAnswer<T>(key: string | null, ask: () => Promise<T>, wait = 300): { 
   return { answer: key === null ? null : found?.answer ?? null, busy: key !== null && found?.key !== key };
 }
 
+/**
+ * For a field whose value React keeps. Someone quick can change it before React has taken over the
+ * page, and React would never hear of that change. This tells it, once.
+ */
+function useEarlyChange(value: string, apply: (typed: string) => void) {
+  const field = useRef<HTMLInputElement>(null);
+  const latest = useRef({ value, apply });
+  useEffect(() => { latest.current = { value, apply }; });
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const typed = field.current?.value;
+      if (typed !== undefined && typed !== latest.current.value) latest.current.apply(typed);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return field;
+}
+
 /** "Can you lend me money, and if not now, when?" */
 export function WhenCanLend({ requestId }: { requestId: string }) {
   const [amount, setAmount] = useState("");
   const typed = amount.trim();
+  const field = useEarlyChange(amount, setAmount);
   const { answer, busy } = useAnswer<LendAnswer | { error: string }>(typed || null, () => whenCanLend(typed));
   const [state, action] = useFormAction(saveRequest);
   const formId = useFormId(requestId);
@@ -46,7 +65,7 @@ export function WhenCanLend({ requestId }: { requestId: string }) {
   return (
     <div>
       <MoneyField
-        label="Someone needs" name="ask" id="ask" placeholder="10,000" value={amount} onChange={(e) => setAmount(e.target.value)}
+        ref={field} label="Someone needs" name="ask" id="ask" placeholder="10,000" value={amount} onChange={(e) => setAmount(e.target.value)}
         className="h-14 text-xl tabular-nums sm:text-xl" errors={answer && "error" in answer && !busy ? [answer.error] : undefined}
       />
       <div aria-live="polite" aria-busy={busy} className="pt-6 empty:pt-0 sm:min-h-44">
@@ -86,6 +105,7 @@ const PLANS = FREQUENCIES.filter((f): f is readonly [Exclude<Frequency, "none">,
 export function WhatIfSlider({ goals, highest, format }: { goals: { id: string; name: string }[]; highest: number; format: { symbol: string; locale: string } }) {
   const step = highest >= 100_000 ? 5000 : highest >= 20_000 ? 1000 : 500;
   const [amount, setAmount] = useState(Math.max(step, Math.round(highest / 4 / step) * step));
+  const field = useEarlyChange(String(amount), (v) => setAmount(Number(v)));
   const [goal, setGoal] = useState("");
   const [frequency, setFrequency] = useState<Exclude<Frequency, "none">>("monthly");
   const [rate, setRate] = useState(RATES.monthly);
@@ -102,7 +122,7 @@ export function WhatIfSlider({ goals, highest, format }: { goals: { id: string; 
             If I lend this much more <output className="text-3xl font-medium tracking-tight text-foreground tabular-nums">{shown}</output>
           </label>
           <input
-            id="extra" type="range" min={step} max={highest} step={step} value={amount} onChange={(e) => setAmount(Number(e.target.value))}
+            ref={field} id="extra" type="range" min={step} max={highest} step={step} value={amount} onChange={(e) => setAmount(Number(e.target.value))}
             aria-valuetext={shown} className="range mt-5 w-full" style={{ "--at": `${((amount - step) / (highest - step || 1)) * 100}%` } as React.CSSProperties}
           />
         </div>
@@ -128,7 +148,7 @@ export function WhatIfSlider({ goals, highest, format }: { goals: { id: string; 
 
 /** Shown under a new loan while it is filled in. */
 export function BeforeYouLend({ values }: { values: Record<string, string> | null }) {
-  const { answer } = useAnswer<LoanCheck | null>(values ? JSON.stringify([values.principal, values.borrower_id, values.model, values.charge, values.rate]) : null, () => checkLoan(values!), 200);
+  const { answer } = useAnswer<LoanCheck | null>(values ? JSON.stringify([values.principal, values.borrower_id, values.model, values.charge, values.rate, values.on, values.due]) : null, () => checkLoan(values!), 200);
   if (!values || !answer?.lines.length) return null;
   return (
     <section aria-label="Before you lend" className="animate-arrive rounded-lg bg-subtle px-4 py-3 text-sm">
@@ -172,6 +192,7 @@ const BACK = [["Today", 0], ["A week ago", 7], ["A month ago", 30], ["3 months a
 export function Rewind({ first, today, start }: { first: string; today: string; start: Position }) {
   const span = Math.max(Math.round((Date.parse(today) - Date.parse(first)) / 86_400_000), 1);
   const [back, setBack] = useState(0);
+  const field = useEarlyChange(String(span - back), (v) => setBack(span - Number(v)));
   const [seen, setSeen] = useState<Record<string, Position>>({ [today]: start });
   const [busy, load] = useTransition();
   const on = addDays(today, -back);
@@ -191,7 +212,7 @@ export function Rewind({ first, today, start }: { first: string; today: string; 
     <div>
       <p className="text-4xl font-medium tracking-tight sm:text-6xl" aria-live="polite">{shown.label}</p>
       <input
-        type="range" min={0} max={span} value={span - back} onChange={(e) => setBack(span - Number(e.target.value))} aria-label="Day"
+        ref={field} type="range" min={0} max={span} value={span - back} onChange={(e) => setBack(span - Number(e.target.value))} aria-label="Day"
         aria-valuetext={shown.label} className="range mt-10 w-full" style={{ "--at": `${((span - back) / span) * 100}%` } as React.CSSProperties}
       />
       <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1">

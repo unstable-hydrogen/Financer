@@ -194,6 +194,7 @@ export function RepaymentForm({ loanId, requestId, today, start, lastRepaymentOn
       )}
       {preview && (
         <div className="rounded-lg bg-subtle p-4 text-sm" role="status">
+          {preview.warning && <p className="mb-3 flex gap-2.5"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-warning" aria-hidden />{preview.warning}</p>}
           {preview.entries.map((p, i) => (
             <dl key={i} className="mb-3 grid grid-cols-2 gap-x-4 gap-y-1 pb-3 tabular-nums">
               <dt className="font-medium">{p.kind === "waiver" ? "Waiver" : "Repayment"} on {formatDate(p.paid_on, dateFormat)}</dt>
